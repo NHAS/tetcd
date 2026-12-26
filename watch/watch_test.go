@@ -461,11 +461,11 @@ func enqueueN(s *watcher[testType], nKeys, eventsPerKey int) {
 					Key:     key,
 					Type:    CREATED,
 					Current: v,
-					empty: struct {
-						current  bool
-						previous bool
+					IsEmpty: struct {
+						Current  bool
+						Previous bool
 					}{
-						previous: true,
+						Previous: true,
 					},
 				})
 			}
@@ -586,11 +586,11 @@ func TestCallbacksSerializedPerKey(t *testing.T) {
 	const eventsPerKey = 30
 	for i := 0; i < eventsPerKey; i++ {
 		v := testType{Value: fmt.Sprintf("v%d", i)}
-		s.enqueue(Event[testType]{Key: "/test/singlekey", Type: CREATED, Current: v, empty: struct {
-			current  bool
-			previous bool
+		s.enqueue(Event[testType]{Key: "/test/singlekey", Type: CREATED, Current: v, IsEmpty: struct {
+			Current  bool
+			Previous bool
 		}{
-			previous: true,
+			Previous: true,
 		}})
 	}
 
@@ -632,11 +632,11 @@ func TestCallbacksParallelAcrossKeys(t *testing.T) {
 			Key:     fmt.Sprintf("/test/key-%d", k),
 			Type:    CREATED,
 			Current: v,
-			empty: struct {
-				current  bool
-				previous bool
+			IsEmpty: struct {
+				Current  bool
+				Previous bool
 			}{
-				previous: true,
+				Previous: true,
 			},
 		})
 	}
@@ -673,11 +673,11 @@ func TestErrorHandlerCalledOnFullQueue(t *testing.T) {
 	// fill queue beyond capacity (128) for a single key
 	v := testType{Value: "fill"}
 	for i := 0; i < 200; i++ {
-		s.enqueue(Event[testType]{Key: "/test/fullkey", Type: CREATED, Current: v, empty: struct {
-			current  bool
-			previous bool
+		s.enqueue(Event[testType]{Key: "/test/fullkey", Type: CREATED, Current: v, IsEmpty: struct {
+			Current  bool
+			Previous bool
 		}{
-			previous: true,
+			Previous: true,
 		}})
 	}
 
@@ -741,11 +741,11 @@ func TestConsumerIdleCleanup(t *testing.T) {
 			Key:     fmt.Sprintf("/test/idle-%d", k),
 			Type:    CREATED,
 			Current: v,
-			empty: struct {
-				current  bool
-				previous bool
+			IsEmpty: struct {
+				Current  bool
+				Previous bool
 			}{
-				previous: true,
+				Previous: true,
 			},
 		})
 	}

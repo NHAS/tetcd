@@ -23,22 +23,22 @@ type Event[T any] struct {
 	Current  T
 	Previous T
 
-	empty struct {
-		current  bool
-		previous bool
+	IsEmpty struct {
+		Current  bool
+		Previous bool
 	}
 }
 
 func (e Event[T]) Empty() bool {
-	return e.empty.current && e.empty.previous
+	return e.IsEmpty.Current && e.IsEmpty.Previous
 }
 
 func (e Event[T]) HasCurrent() bool {
-	return !e.empty.current
+	return !e.IsEmpty.Current
 }
 
 func (e Event[T]) HasPrevious() bool {
-	return !e.empty.previous
+	return !e.IsEmpty.Previous
 }
 
 type watcher[T any] struct {
@@ -126,36 +126,31 @@ func (w *Watcher[T]) Start(opts ...CallbackOption[T]) error {
 		return fmt.Errorf("watcher is not initialized")
 	}
 
-	w.watcher.mu.RLock()
+	w.watcher.mu.Lock()
+	var cbs Callbacks[T]
+	for _, opt := range opts {
+		opt(&cbs)
+	}
+
+	if w.watcher.callbacks.Created == nil &&
+		w.watcher.callbacks.Modified == nil &&
+		w.watcher.callbacks.Deleted == nil &&
+		w.watcher.callbacks.All == nil {
+		return fmt.Errorf("at least one callback must be defined")
+	}
+
 	if w.watcher.started {
-		w.watcher.mu.RUnlock()
+		w.watcher.mu.Unlock()
 		return errors.New("start has already been called on this watcher")
 	}
-	w.watcher.mu.RUnlock()
+	w.watcher.callbacks = cbs
+	w.watcher.started = true
 
-	var err error
-	w.watcher.startOnce.Do(func() {
+	w.watcher.mu.Unlock()
 
-		w.watcher.mu.Lock()
-		for _, opt := range opts {
-			opt(&w.watcher.callbacks)
-		}
-		w.watcher.started = true
+	w.watcher.start()
 
-		w.watcher.mu.Unlock()
-
-		if w.watcher.callbacks.Created == nil &&
-			w.watcher.callbacks.Modified == nil &&
-			w.watcher.callbacks.Deleted == nil &&
-			w.watcher.callbacks.All == nil {
-			err = fmt.Errorf("at least one callback must be defined")
-			return
-		}
-
-		w.watcher.start()
-	})
-
-	return err
+	return nil
 }
 
 func (w *Watcher[T]) Close() error {
@@ -400,7 +395,7 @@ func (s *watcher[T]) defaultEventParser(event *clientv3.Event, codec codecs.Code
 	case mvccpb.DELETE:
 		p.Type = DELETED
 
-		p.empty.current = true
+		p.IsEmpty.Current = true
 
 		if event.PrevKv == nil {
 			return p, false, fmt.Errorf("previous key value is nil for key %q deleted event", p.Key)
@@ -418,18 +413,21 @@ func (s *watcher[T]) defaultEventParser(event *clientv3.Event, codec codecs.Code
 		if err != nil {
 			return p, false, fmt.Errorf("failed to unmarshal current key %q event: %w", p.Key, err)
 		}
-		p.empty.previous = true
+		p.IsEmpty.Previous = true
 
 		if event.IsModify() {
 			p.Type = MODIFIED
-			p.empty.previous = false
+			p.IsEmpty.Previous = false
 
 			if event.PrevKv == nil {
-				return p, false, fmt.Errorf("previous key value is nil for key %q modified event", p.Key)
+				p.IsEmpty.Previous = true
+				return
 			}
+
 			p.Previous, err = codec.Decode(event.PrevKv.Value)
 			if err != nil {
-				return p, false, fmt.Errorf("failed to unmarshal previous key %q previous data: %q err: %w", p.Key, event.PrevKv.Value, err)
+				p.IsEmpty.Previous = true
+				return
 			}
 
 		}
