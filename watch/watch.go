@@ -322,8 +322,7 @@ func (s *watcher[T]) producer(wc clientv3.WatchChan) {
 		for _, rawEvent := range watchEvent.Events {
 			event, skip, err := s.eventParser(rawEvent, s.codec)
 			if err != nil {
-				b, _ := json.MarshalIndent(event.Current, "", "    ")
-				s.errorHandler(event, fmt.Errorf("failed to parse event: %w", err), b)
+				s.errorHandler(event, fmt.Errorf("failed to parse event: %w", err), rawEvent.Kv.Value)
 				continue
 			}
 

@@ -167,7 +167,7 @@ func (t *TxnConditional) DynamicCollection[T any](path paths.MapSlicePath[T], op
 	options := append([]clientv3.OpOption{clientv3.WithPrefix()}, opts...)
 
 	if t.txn.rev != 0 {
-		opts = append(opts, clientv3.WithRev(t.txn.rev))
+		options = append(options, clientv3.WithRev(t.txn.rev))
 	}
 
 	modify(t.mode, t.txn, func(ops []clientv3.Op, handles []handle) ([]clientv3.Op, []handle) {
@@ -196,7 +196,7 @@ func (t *TxnConditional) List[T any](path paths.MapPath[T], opts ...clientv3.OpO
 	options := append([]clientv3.OpOption{clientv3.WithPrefix()}, opts...)
 
 	if t.txn.rev != 0 {
-		opts = append(opts, clientv3.WithRev(t.txn.rev))
+		options = append(options, clientv3.WithRev(t.txn.rev))
 	}
 
 	modify(t.mode, t.txn, func(ops []clientv3.Op, handles []handle) ([]clientv3.Op, []handle) {

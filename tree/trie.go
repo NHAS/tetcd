@@ -320,7 +320,7 @@ func (t *Tree[T]) diff(key string, before, after any) ([]Op, error) {
 	return ops, nil
 }
 
-// compare generate list of additions or removal have taken place between the two maps
+// compare, generate list of additions or removal have taken place between the two maps
 func compare(before, after map[string]any) ([]paths.Change, error) {
 	var result []paths.Change
 	for _, key := range union(before, after) {
@@ -338,7 +338,7 @@ func compare(before, after map[string]any) ([]paths.Change, error) {
 			}
 			v := reflect.ValueOf(previous)
 
-			if !v.IsValid() || v.IsZero() {
+			if !v.IsValid() || (v.IsZero() && v.Kind() == reflect.Struct) {
 				continue
 			}
 		}
